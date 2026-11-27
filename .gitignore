@@ -1,0 +1,9 @@
+.cache/
+__pycache__/
+build/
+.DS_Store
+*.pem
+*.key
+.env*
+credentials*.json
+service-account*.json

@@ -1,0 +1,51 @@
+name: Обновление данных и GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'site/source-data.js', 'site/plan-history.json']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: dashboard-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Прочитать Google Таблицы
+        env:
+          PLAN_SHEET_CSV_URL: ${{ vars.PLAN_SHEET_CSV_URL }}
+        run: python scripts/refresh.py
+      - name: Проверить данные и историю
+        run: python -m unittest discover -s tests -v
+      - name: Сохранить историю успешных загрузок
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/source-data.js site/plan-history.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Обновить данные и историю план-факта [skip ci]'
+            git push
+          fi
+      - name: Собрать открытый сайт без личных данных
+        run: python scripts/build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+      - name: Опубликовать
+        id: deployment
+        uses: actions/deploy-pages@v4

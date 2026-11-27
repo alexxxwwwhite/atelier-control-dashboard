@@ -1,0 +1,212 @@
+{
+  "metadata": [
+    {
+      "id": "1wBltL5_LsCZsEtaY4qhVmwIoGmRmWQihNG2So-p8nG0",
+      "title": "Финансовый центр • WB + Ozon • ИП Белый АД",
+      "url": "https://docs.google.com/spreadsheets/d/1wBltL5_LsCZsEtaY4qhVmwIoGmRmWQihNG2So-p8nG0/edit?usp=drivesdk",
+      "modified_time": "2026-11-27T14:00:14.153Z"
+    },
+    {
+      "id": "1P9an7PC0r6fCjGnWvktXrOE1HiTvgMHj",
+      "title": "ПК Новый.xlsx",
+      "url": "https://docs.google.com/spreadsheets/d/1P9an7PC0r6fCjGnWvktXrOE1HiTvgMHj/edit?usp=drivesdk&ouid=100317599015965195576&rtpof=true&sd=true",
+      "modified_time": "2026-11-26T11:35:17.954Z"
+    },
+    {
+      "id": "1qf-8GDcNFkrRl0uOQWNWesIkuZtLSXJooKUS7x84Yac",
+      "title": "ОстаткиФФ",
+      "url": "https://docs.google.com/spreadsheets/d/1qf-8GDcNFkrRl0uOQWNWesIkuZtLSXJooKUS7x84Yac/edit?usp=drivesdk",
+      "modified_time": "2026-10-01T11:52:59.940Z"
+    },
+    {
+      "id": "1YTdsXGjGvQHQAS-6SBSJ_fetIj5AWD4uAmriNTVoHB8",
+      "title": "Трекер гипотез",
+      "url": "https://docs.google.com/spreadsheets/d/1YTdsXGjGvQHQAS-6SBSJ_fetIj5AWD4uAmriNTVoHB8/edit?usp=drivesdk",
+      "modified_time": "2026-11-27T12:24:10.742Z"
+    },
+    {
+      "id": "1834bqZTOOKh3yU9XQF0Q_RBnhR-irQXwd24IuO4e1og",
+      "title": "План-факт задачи",
+      "url": "https://docs.google.com/spreadsheets/d/1834bqZTOOKh3yU9XQF0Q_RBnhR-irQXwd24IuO4e1og/edit?usp=drivesdk",
+      "modified_time": "2026-11-25T09:11:43.955Z"
+    },
+    {
+      "id": "1nF925aY7x7rOUUsv5gnxMdZYbkrmOm6ylf8TkX4QkFQ",
+      "title": "Календарь поставок ",
+      "url": "https://docs.google.com/spreadsheets/d/1nF925aY7x7rOUUsv5gnxMdZYbkrmOm6ylf8TkX4QkFQ/edit?usp=drivesdk",
+      "modified_time": "2026-10-12T10:10:38.491Z"
+    }
+  ],
+  "workbooks": [
+    {
+      "key": "finance",
+      "id": "1wBltL5_LsCZsEtaY4qhVmwIoGmRmWQihNG2So-p8nG0",
+      "ranges": [
+        [
+          "financial",
+          "ОПиУ",
+          [
+            2,
+            5,
+            37,
+            76
+          ]
+        ],
+        [
+          "wb",
+          "Юнит ВБ ноябрь",
+          [
+            1,
+            1,
+            48,
+            1005
+          ]
+        ],
+        [
+          "ozon",
+          "Юнит Озон ноябрь",
+          [
+            1,
+            1,
+            41,
+            1030
+          ]
+        ],
+        [
+          "stock",
+          "Покрытие запасов",
+          [
+            1,
+            1,
+            14,
+            2000
+          ]
+        ],
+        [
+          "nmMapping",
+          "БАЗА ВБ",
+          [
+            32,
+            4,
+            34,
+            6819
+          ]
+        ],
+        [
+          "current",
+          "Авто_текущий",
+          [
+            1,
+            1,
+            11,
+            1000
+          ]
+        ],
+        [
+          "closing",
+          "Закрытие месяцев",
+          [
+            1,
+            1,
+            15,
+            20
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "ff",
+      "id": "1qf-8GDcNFkrRl0uOQWNWesIkuZtLSXJooKUS7x84Yac",
+      "ranges": [
+        [
+          "ff",
+          "общие остатки",
+          [
+            1,
+            1,
+            32,
+            200
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "seo",
+      "id": "1YTdsXGjGvQHQAS-6SBSJ_fetIj5AWD4uAmriNTVoHB8",
+      "ranges": [
+        [
+          "seo",
+          "SEO против конкурентов 26.11",
+          [
+            1,
+            1,
+            12,
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "tasks",
+      "id": "1834bqZTOOKh3yU9XQF0Q_RBnhR-irQXwd24IuO4e1og",
+      "ranges": [
+        [
+          "task0",
+          "Владимир",
+          [
+            1,
+            1,
+            8,
+            1000
+          ]
+        ],
+        [
+          "task1",
+          "Влада",
+          [
+            1,
+            1,
+            8,
+            1037
+          ]
+        ],
+        [
+          "task2",
+          "Алеся",
+          [
+            1,
+            1,
+            9,
+            1016
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "supply",
+      "id": "1nF925aY7x7rOUUsv5gnxMdZYbkrmOm6ylf8TkX4QkFQ",
+      "ranges": [
+        [
+          "supply0",
+          "Пуховики",
+          [
+            1,
+            1,
+            26,
+            20
+          ]
+        ],
+        [
+          "supply1",
+          "Белье",
+          [
+            1,
+            1,
+            26,
+            20
+          ]
+        ]
+      ]
+    }
+  ]
+}
