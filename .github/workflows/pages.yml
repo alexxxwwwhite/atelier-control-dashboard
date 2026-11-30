@@ -5,7 +5,8 @@ on:
     paths-ignore: ['README.md', 'site/source-data.js', 'site/plan-history.json']
   workflow_dispatch:
   schedule:
-    - cron: '17 6 * * *'
+    # Main morning attempt plus recovery attempts; GitHub may delay cron events.
+    - cron: '23 6,8,10,14 * * *'
 permissions:
   contents: write
   pages: write
@@ -30,7 +31,9 @@ jobs:
           PLAN_SHEET_CSV_URL: ${{ vars.PLAN_SHEET_CSV_URL }}
         run: python scripts/refresh.py
       - name: Проверить данные и историю
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m unittest discover -s tests -v
+          node tests/auto-update.cjs
       - name: Сохранить историю успешных загрузок
         run: |
           git config user.name 'github-actions[bot]'
