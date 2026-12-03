@@ -37,6 +37,15 @@ def read_source(source):
             if key=='stock':bounds=[1,1,14,10000]
             out[key]=book.rows(sheet,bounds)
         out['financeStatus']=', '.join(sorted({str(r[7]) for r in current['values'][2:] if len(r)>7}))
+        out['extraWarnings']=[]
+        for key,sheet,bounds in [
+            ('funnel','Авто_Конверсии',(1,1,31,20000)),
+            ('ozonInventory','Остатки Озон',(1,1,26,20000)),
+            ('wbInventory','Остатки ВБ',(1,1,15,20000)),
+            ('ozonOrders','Заказы Озон',(1,1,28,20000)),
+        ]:
+            try:out[key]=book.rows(sheet,bounds)
+            except Exception:out['extraWarnings'].append('Не удалось прочитать '+sheet);out[key]={'values':[]}
         # Verify period identity using current revenue, preventing old-year headers being relabelled.
         from sync_core import financial_columns
         col=next(c for p,c in financial_columns(out['financial'],period) if p==period)
@@ -80,6 +89,17 @@ def main():
     result['refreshMode']='daily-public-sheets';result['unitProblems']=raw['unitProblems']
     result['limitations'][0]='Ежедневная загрузка Google Таблиц; периоды определяются автоматически. ПК — датированный архив, доступ без входа закрыт.'
     result=merge_history(previous,result)
+    from enrich import enrich
+    result=enrich(raw,result,previous)
+    import csv
+    links=[]
+    for row in csv.DictReader((ROOT/'product-links.csv').read_text().splitlines()):
+        platform=(row.get('platform') or row.get('Площадка') or '').strip().lower()
+        platform={'wildberries':'wb','вб':'wb','озон':'ozon','яндекс кит':'kit'}.get(platform,platform)
+        card=(row.get('card_id') or row.get('Общая карточка') or '').strip()
+        article=(row.get('article') or row.get('Артикул') or '').strip()
+        if platform in ('wb','ozon','kit') and card and article:links.append({'channel':platform,'cardId':card,'sku':article})
+    result['productLinks']=links
     archive=ROOT/'site/archive';archive.mkdir(exist_ok=True)
     for period in sorted({u['period'] for u in result['units']}):
         snapshots=[s for s in result['unitSnapshots'] if s['period']==period]
@@ -87,7 +107,7 @@ def main():
         (archive/(period+'.json')).write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
     write_data(result)
     subprocess.run([sys.executable,str(ROOT/'scripts/history.py')],check=True)
-    warnings=list(raw['unitProblems'])+[k+': источник недоступен, используется старый снимок' for k in failed]
+    warnings=list(raw['unitProblems'])+raw.get('extraWarnings',[])+[k+': источник недоступен, используется старый снимок' for k in failed]
     if (datetime.datetime.now(datetime.timezone.utc).date()-datetime.date.fromisoformat(result['asOf'])).days>2:warnings.append('Финансовый источник содержит дату старше двух дней')
     health={'status':'warning' if warnings else 'ok','checkedAt':now,'lastSuccessAt':now,'asOf':result['asOf'],'warnings':warnings,'sources':result['sourceHealth']}
     (ROOT/'site/sync-status.json').write_text(json.dumps(health,ensure_ascii=False))

@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),f=require('../site/feature-core.js');
+const wb=[{channel:'wb',views:10,orders:2,carts:4,orderAmount:100,impressions:null,funnelOrders:null},{channel:'wb',views:90,orders:9,carts:9,orderAmount:400,impressions:null,funnelOrders:null}];
+assert.equal(f.funnel(wb).orderCR,.11);assert.equal(f.funnel(wb).ctr,null);
+const ozon=f.funnel([{channel:'ozon',views:20,impressions:200,orders:100,funnelOrders:2,carts:3}]);
+assert.equal(ozon.orderCR,.1);assert.equal(ozon.ctr,.1);assert.equal(ozon.orders,100);
+assert.equal(f.funnel([...wb,{channel:'ozon',views:20}]).orderCR,null);
+assert.equal(f.ratio(0,0),null);assert.equal(f.ratio(0,10),0);assert.equal(f.sum([{v:null}],'v'),null);assert.equal(f.sum([{v:0}],'v'),0);
+let s=f.inventory([{sku:'a',available:100,incoming:0},{sku:'b',available:0,incoming:0}],[{sku:'a',dailyDemand:1},{sku:'b',dailyDemand:1}],10);
+assert.equal(s.toSupply,10);assert.equal(s.belowSku,1);assert.equal(s.status,'critical');
+s=f.inventory([{sku:'a',available:5,incoming:5}],[{sku:'a',dailyDemand:1}],10,true);assert.equal(s.toSupply,0);assert.equal(s.days,10);
+s=f.inventory([{sku:'a',available:5,incoming:5}],[],10,true);assert.equal(s.toSupply,null);assert.equal(s.days,null);assert.equal(s.status,'unknown');
+console.log('Features: weighted funnels, distinct Ozon attribution, missing vs zero, per-SKU replenishment and no fabricated regional demand passed');

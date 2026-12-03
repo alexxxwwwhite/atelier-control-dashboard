@@ -24,7 +24,7 @@ const rNumber=v=>typeof v==='number'&&Number.isFinite(v);
 const rSum=(rs,key)=>{const vs=rs.map(r=>r[key]).filter(rNumber);return vs.length?vs.reduce((a,b)=>a+b,0):null};
 const rScope=p=>!!p&&fitsProduct(p);
 const rChannelFits=c=>$('channel').value==='all'||$('channel').value===c;
-const rUnscoped=()=>$('segment').value==='all'&&$('group').value==='all'&&!selectedSkus.size;
+let rUnscoped=()=>$('segment').value==='all'&&$('group').value==='all'&&!selectedSkus.size;
 function rPeriod(){const[a,b]=range();if(a===CURRENT_PERIOD+'-01'&&b===LAST)return CURRENT_PERIOD;if(a.endsWith('-01')&&b===monthEnd(a.slice(0,7)))return a.slice(0,7);return null}
 function rMonthlyValue(row,period=rPeriod(),channel=$('channel').value){return LIVE.financial.find(x=>x.row===row&&x.period===period&&x.channel===channel)?.value??null}
 function rUnits(){return LIVE.units.filter(u=>u.period===rPeriod()&&rChannelFits(u.channel)&&rScope(rProduct(u.sku)))}

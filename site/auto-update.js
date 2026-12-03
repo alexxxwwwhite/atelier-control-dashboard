@@ -17,7 +17,7 @@ async function loadSyncHealth(){
 const dashboardPreferenceKey='dashboard-refresh-preferences';
 function saveDashboardPreferences(){
   const controls=Object.fromEntries(['period','segment','channel','group','dateFrom','dateTo'].map(id=>[id,$(id).value]));
-  try{sessionStorage.setItem(dashboardPreferenceKey,JSON.stringify({controls,page,skus:[...selectedSkus],customRange,historyMonth,historyMetric,rFinance,rSales,scrollY:window.scrollY}));}catch{}
+  try{sessionStorage.setItem(dashboardPreferenceKey,JSON.stringify({controls,page,skus:[...selectedSkus],customRange,historyMonth,historyMetric,rFinance,rSales,featureState:typeof fModel==='undefined'?null:{model:fModel,color:fColor,salesTab:fSalesTab,level:fFunnelLevel,inventoryView:fInventoryView},scrollY:window.scrollY}));}catch{}
 }
 function restoreDashboardPreferences(){
   try{
@@ -31,6 +31,7 @@ function restoreDashboardPreferences(){
     if(['revenue','margin'].includes(saved.historyMetric))historyMetric=saved.historyMetric;
     if(['profit','cash'].includes(saved.rFinance))rFinance=saved.rFinance;
     if(['products','returns'].includes(saved.rSales))rSales=saved.rSales;
+    if(saved.featureState&&typeof fModel!=='undefined'){const f=saved.featureState;fModel=LIVE.catalog.some(p=>p.model===f.model)?f.model:'all';fColor=f.color==='unknown'||LIVE.catalog.some(p=>p.color===f.color)?f.color:'all';if(['products','funnel','trend','heat'].includes(f.salesTab))fSalesTab=f.salesTab;if(['model','color','sku','glue'].includes(f.level))fFunnelLevel=f.level;if(['items','locations'].includes(f.inventoryView))fInventoryView=f.inventoryView;}
     render();window.scrollTo(0,Number(saved.scrollY)||0);
   }catch{}
 }

@@ -38,6 +38,7 @@ jobs:
           python -m unittest discover -s tests -v
           node tests/auto-update.cjs
           node tests/periods.cjs
+          node tests/feature-math.cjs
       - name: Сохранить историю успешных загрузок
         run: |
           git config user.name 'github-actions[bot]'
