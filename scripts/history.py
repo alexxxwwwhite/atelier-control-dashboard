@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Keep monthly actuals and user-authored plans separate; never invent historic targets."""
-import csv, io, json, os, urllib.request
+import calendar, csv, io, json, os, urllib.request
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -12,13 +12,15 @@ def build(data, plans):
         if row['channel'] not in ('wb','ozon') or row['row'] not in (7,46):continue
         e=entry(row['period'],row['channel'])
         e['revenueFact' if row['row']==7 else 'marginFact']=row['value']
-    for direction,group in [('lingerie',False),('outer',True)]:
-        rows=[u for u in data['units'] if u['channel']=='ozon' and any(p['sku']==u['sku'] and (p['group']=='outer')==group for p in data['catalog'])]
-        if rows:
-            e=entry(data['asOf'][:7],'ozon',direction);e['source']='Юнит-экономика · сумма товарных строк'
-            for key in ('revenue','margin'):
-                vals=[u[key] for u in rows if isinstance(u[key],(int,float))]
-                e[key+'Fact']=sum(vals) if vals else None
+    for snapshot in data.get('unitSnapshots',[]):
+        if snapshot['channel']!='ozon':continue
+        for direction,group in [('lingerie',False),('outer',True)]:
+            rows=[u for u in data['units'] if u['period']==snapshot['period'] and u['channel']=='ozon' and any(p['sku']==u['sku'] and (p['group']=='outer')==group for p in data['catalog'])]
+            if rows:
+                e=entry(snapshot['period'],'ozon',direction);e['source']='Юнит-экономика · сохранённый снимок';e['asOf']=snapshot['asOf'];e['provisional']=int(snapshot['asOf'][-2:])<calendar.monthrange(int(snapshot['period'][:4]),int(snapshot['period'][5:]))[1]
+                for key in ('revenue','margin'):
+                    vals=[u[key] for u in rows if isinstance(u[key],(int,float))]
+                    e[key+'Fact']=sum(vals) if vals else None
     archive=data.get('cashFilePlanRows',[])
     for direction,offset in [('outer',0),('lingerie',1)]:
         e=entry('2026-10','ozon',direction);e['source']='ПК · архив октября';e['provisional']=False
@@ -56,7 +58,16 @@ def main():
         if key in keys:raise ValueError('Duplicate plan key')
         keys.add(key)
         if p['channel'] not in ('wb','ozon','kit') or p['direction'] not in ('all','lingerie','outer'):raise ValueError('Unknown channel or direction')
-    out={'updatedAt':data['importedAt'],'rows':build(data,plans),'planSource':'Google Таблица' if url else 'plans.csv в репозитории'}
+    rows=build(data,plans)
+    previous_path=ROOT/'site/plan-history.json'
+    previous=json.loads(previous_path.read_text())['rows'] if previous_path.exists() else []
+    prior={(r['period'],r['channel'],r['direction']):r for r in previous}
+    for r in rows:
+        old=prior.get((r['period'],r['channel'],r['direction']),{})
+        if r['period']<data['asOf'][:7]:
+            for k in ('revenuePlan','marginPlan'):
+                if r[k] is None:r[k]=old.get(k)
+    out={'updatedAt':data['importedAt'],'rows':rows,'planSource':'Google Таблица' if url else 'plans.csv в репозитории'}
     (ROOT/'site/plan-history.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')))
 
 if __name__=='__main__':main()

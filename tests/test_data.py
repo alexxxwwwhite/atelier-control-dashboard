@@ -14,10 +14,10 @@ class DataTests(unittest.TestCase):
         self.assertGreater(len(self.data['units']),20)
         self.assertGreater(len(self.data['financial']),100)
         for channel in ('wb','ozon'):
-            self.assertTrue(any(r['row']==73 and r['channel']==channel and r['period']=='2026-11' for r in self.data['financial']))
+            self.assertTrue(any(r['row']==73 and r['channel']==channel and r['period']==self.data['asOf'][:7] for r in self.data['financial']))
     def test_empty_plan_stays_missing(self):
         h=build(self.data,[])
-        wb=next(r for r in h if r['channel']=='wb' and r['period']=='2026-11')
+        wb=next(r for r in h if r['channel']=='wb' and r['period']==self.data['asOf'][:7])
         self.assertIsNone(wb['revenuePlan'])
         self.assertIsNone(wb['marginPlan'])
         kit=next(r for r in h if r['channel']=='kit')
@@ -28,8 +28,8 @@ class DataTests(unittest.TestCase):
         outer=next(r for r in rows if r['channel']=='ozon' and r['direction']=='outer' and r['period']=='2026-10')
         self.assertEqual(outer['revenuePlan'],5900000)
         self.assertEqual(outer['marginPlan'],1180000)
-        current=next(r for r in rows if r['channel']=='ozon' and r['direction']=='outer' and r['period']=='2026-11')
-        expected=sum(u['margin'] for u in self.data['units'] if u['channel']=='ozon' and any(p['sku']==u['sku'] and p['group']=='outer' for p in self.data['catalog']) and isinstance(u['margin'],(int,float)))
+        current=next(r for r in rows if r['channel']=='ozon' and r['direction']=='outer' and r['period']==self.data['asOf'][:7])
+        expected=sum(u['margin'] for u in self.data['units'] if u['channel']=='ozon' and u['period']==self.data['asOf'][:7] and any(p['sku']==u['sku'] and p['group']=='outer' for p in self.data['catalog']) and isinstance(u['margin'],(int,float)))
         self.assertAlmostEqual(current['marginFact'],expected)
     def test_unique_history_keys(self):
         rows=self.history['rows'];keys=[(r['period'],r['channel'],r['direction']) for r in rows]

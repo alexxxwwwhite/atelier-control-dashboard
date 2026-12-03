@@ -1,6 +1,19 @@
 'use strict';
 // Read the published version again when a long-lived tab returns to the foreground.
 let dashboardCheckInFlight=false;
+let syncHealth=null;
+function showSyncHealth(status){
+  if(!status||!['ok','warning','error'].includes(status.status))return;
+  syncHealth=status;
+  let box=$('syncHealth');
+  if(!box){box=document.createElement('div');box.id='syncHealth';box.className='info';box.setAttribute('role','status');notice.insertAdjacentElement('afterend',box);}
+  box.hidden=status.status==='ok';
+  box.textContent=(status.status==='error'?'Обновление не удалось. ':'Часть данных требует внимания. ')+(status.warnings||[]).join(' ')+' Проверено '+new Date(status.checkedAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК.';
+}
+async function loadSyncHealth(){
+  if(window.location.protocol==='file:')return;
+  try{const r=await fetch('sync-status.json?check='+Date.now(),{cache:'no-store'});if(r.ok)showSyncHealth(await r.json());}catch{}
+}
 const dashboardPreferenceKey='dashboard-refresh-preferences';
 function saveDashboardPreferences(){
   const controls=Object.fromEntries(['period','segment','channel','group','dateFrom','dateTo'].map(id=>[id,$(id).value]));
@@ -25,6 +38,7 @@ async function checkDashboardUpdate(manual=false){
   if(dashboardCheckInFlight||document.visibilityState==='hidden')return;
   dashboardCheckInFlight=true;
   try{
+    await loadSyncHealth();
     const response=await fetch('plan-history.json?version-check='+Date.now(),{cache:'no-store'});
     if(!response.ok)throw Error('version');const published=await response.json();
     const next=Date.parse(published.updatedAt),current=Date.parse(LIVE.importedAt);
@@ -39,6 +53,7 @@ async function checkDashboardUpdate(manual=false){
   finally{dashboardCheckInFlight=false;}
 }
 restoreDashboardPreferences();
+loadSyncHealth();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDashboardUpdate();});
 window.addEventListener('focus',()=>checkDashboardUpdate());
 setInterval(()=>checkDashboardUpdate(),5*60*1000);

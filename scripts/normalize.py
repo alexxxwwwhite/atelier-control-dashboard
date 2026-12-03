@@ -3,10 +3,12 @@
 import csv, io, json, re, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from sync_core import financial_columns
 
 ROOT=Path(__file__).resolve().parents[1]
 raw=json.loads(Path(sys.argv[1]).read_text())
-ASOF=raw.get('asOf','2026-11-26')
+ASOF=raw['asOf']
+PERIOD=raw['period']
 def n(v):
     if v is None or v=='':return None
     if isinstance(v,(int,float)):return v
@@ -15,7 +17,7 @@ def n(v):
 def cell(r,i):return r[i] if i<len(r) else None
 def dt(v):
     if isinstance(v,(int,float)) and 40000<v<60000:return (datetime(1899,12,30)+timedelta(days=v)).strftime('%Y-%m-%d')
-    if isinstance(v,str) and re.fullmatch(r'\d{2}\.\d{2}\.2026',v.strip()):return datetime.strptime(v.strip(),'%d.%m.%Y').strftime('%Y-%m-%d')
+    if isinstance(v,str) and re.fullmatch(r'\d{2}\.\d{2}\.\d{4}',v.strip()):return datetime.strptime(v.strip(),'%d.%m.%Y').strftime('%Y-%m-%d')
     return None
 def group(sku,name):
     name=name.lower()
@@ -29,13 +31,13 @@ def group(sku,name):
 
 catalog={};units=[]
 for channel,key in [('wb','wb'),('ozon','ozon')]:
-    for idx,r in enumerate(raw[key]['values'][8:],9):
+    for idx,r in enumerate(raw.get(key,{'values':[]})['values'][8:],9):
         sku=str(cell(r,0) or '').strip()
         if not re.match(r'^\d{2}-\d{3}-',sku):continue
         name=str(cell(r,1) or sku)
         g=group(sku,name);catalog[sku]={'id':sku,'sku':sku,'name':name,'group':g,'segment':'other' if g=='outer' else 'lingerie'}
         fees=n(cell(r,11));log=n(cell(r,13 if channel=='wb' else 12));storage=n(cell(r,16 if channel=='wb' else 13));other=n(cell(r,15 if channel=='wb' else 14));penalty=n(cell(r,14)) if channel=='wb' else 0
-        units.append({'sku':sku,'channel':channel,'period':'2026-11','asOf':ASOF,'revenue':n(cell(r,8)),'marketplaceRevenue':n(cell(r,9)),'cost':n(cell(r,10)),'fees':fees,'logistics':log,'storage':storage,'other':other,'penalty':penalty,'tax':n(cell(r,17 if channel=='wb' else 15)),'ads':n(cell(r,20 if channel=='wb' else 18)),'margin':n(cell(r,21 if channel=='wb' else 19)),'orders':n(cell(r,4)),'sales':n(cell(r,5)),'returns':n(cell(r,6)),'buyout':n(cell(r,22 if channel=='wb' else 20)),'sourceSheet':'Юнит ВБ ноябрь' if channel=='wb' else 'Юнит Озон ноябрь','sourceRow':idx})
+        units.append({'sku':sku,'channel':channel,'period':PERIOD,'asOf':ASOF,'revenue':n(cell(r,8)),'marketplaceRevenue':n(cell(r,9)),'cost':n(cell(r,10)),'fees':fees,'logistics':log,'storage':storage,'other':other,'penalty':penalty,'tax':n(cell(r,17 if channel=='wb' else 15)),'ads':n(cell(r,20 if channel=='wb' else 18)),'margin':n(cell(r,21 if channel=='wb' else 19)),'orders':n(cell(r,4)),'sales':n(cell(r,5)),'returns':n(cell(r,6)),'buyout':n(cell(r,22 if channel=='wb' else 20)),'sourceSheet':raw['unitSheets'].get(channel),'sourceRow':idx})
 
 stocks=[]
 for idx,r in enumerate(raw['stock']['values'][2:],3):
@@ -49,10 +51,10 @@ financial=[]
 for offset,r in enumerate(raw['financial']['values']):
     row=offset+5
     if not cell(r,0):continue
-    for month in range(1,12):
-        for channel,col in [('all',3+(month-1)*3),('wb',4+(month-1)*3),('ozon',5+(month-1)*3)]:
+    for period,col0 in financial_columns(raw['financial'],PERIOD):
+        for channel,col in [('all',col0),('wb',col0+1),('ozon',col0+2)]:
             value=n(cell(r,col))
-            if value is not None:financial.append({'period':f'2026-{month:02}','channel':channel,'label':str(r[0]).strip(),'value':value,'row':row})
+            if value is not None:financial.append({'period':period,'channel':channel,'label':str(r[0]).strip(),'value':value,'row':row})
 
 mapping={}
 for r in raw['nmMapping']['values']:
@@ -105,6 +107,6 @@ for col,h in enumerate(headers):
         vals={r[1]:n(cell(r,col)) for r in csvrows[1:] if len(r)>1}
         cash.append({'label':h,'start':datetime.strptime(a+'.2026','%d.%m.%Y').strftime('%Y-%m-%d'),'end':datetime.strptime(b+'.2026','%d.%m.%Y').strftime('%Y-%m-%d'),'openingOrClosing':'Операционная деятельность (остаток)','balance':vals.get('Операционная деятельность (остаток)'),'income':vals.get('Поступления по продажам'),'payments':vals.get('Выплаты')})
 planRows=list(csv.reader(io.StringIO(parts[2])))
-out={'importedAt':raw['fetchedAt'],'asOf':ASOF,'sources':[{'id':m['id'],'title':m['title'],'url':m['url'],'modifiedAt':m['modified_time']} for m in raw['metadata']],'catalog':list(catalog.values()),'units':units,'financial':financial,'stock':stocks,'seo':seo,'seoSummary':summary,'tasks':tasks,'supply':supply,'ffArchive':ff,'cashWeeks':cash,'cashFilePlanRows':planRows,'closing':raw['closing']['values'],'limitations':['Это импорт снимка таблиц; автоматическое обновление дашборда ещё не настроено.','ОПиУ содержит месяцы; юнит-экономика — ноябрь по 26.11. Дневная детализация в этот импорт не включена.','Ноябрь имеет статус TEST_MARKETPLACES_ONLY в исходной витрине. Сентябрь и октябрь закрыты с оговорками.','Маржа по артикулам не является чистой прибылью: общие расходы по товарам в этом импорте не распределены.','SEO — агрегированный отчёт Wildbox за 12–25 ноября, Москва; рекламные показы не исключены. Дневной истории позиций нет.','Календарь поставок содержит события сентября–октября. Новые будущие сроки в нём не найдены.','Файл остатков ФФ содержит исторические даты; он не добавляется к текущему покрытию запасов повторно.','Платёжный календарь содержит плановые недельные остатки. Это не подтверждённые текущие деньги в банке.']}
+out={'importedAt':raw['fetchedAt'],'asOf':ASOF,'period':PERIOD,'financialPeriods':[p for p,_ in financial_columns(raw['financial'],PERIOD)],'unitSnapshots':[{'period':PERIOD,'channel':c,'asOf':ASOF,'sourceSheet':name,'loadedAt':raw['fetchedAt']} for c,name in raw['unitSheets'].items()],'sourceHealth':raw['sourceHealth'],'sources':[{'id':m['id'],'title':m['title'],'url':m['url'],'modifiedAt':m['modified_time']} for m in raw['metadata']],'catalog':list(catalog.values()),'units':units,'financial':financial,'stock':stocks,'seo':seo,'seoSummary':summary,'tasks':tasks,'supply':supply,'ffArchive':ff,'cashWeeks':cash,'cashFilePlanRows':planRows,'closing':raw['closing']['values'],'limitations':['Это импорт снимка таблиц; автоматическое обновление дашборда ещё не настроено.','ОПиУ и юнит-экономика содержат месячные снимки; дневная детализация не подключена.','Статус текущей финансовой витрины: '+str(raw.get('financeStatus','Не указан'))+'. Незакрытые месяцы предварительные.','Маржа по артикулам не является чистой прибылью: общие расходы по товарам в этом импорте не распределены.','SEO — агрегированный отчёт Wildbox за 12–25 ноября, Москва; рекламные показы не исключены. Дневной истории позиций нет.','Календарь поставок содержит события сентября–октября. Новые будущие сроки в нём не найдены.','Файл остатков ФФ содержит исторические даты; он не добавляется к текущему покрытию запасов повторно.','Платёжный календарь содержит плановые недельные остатки. Это не подтверждённые текущие деньги в банке.']}
 (ROOT/'site/source-data.js').write_text('window.SOURCE_DATA = '+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n')
 print(json.dumps({k:len(v) for k,v in out.items() if isinstance(v,list)},ensure_ascii=False))

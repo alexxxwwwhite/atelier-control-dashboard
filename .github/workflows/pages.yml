@@ -2,13 +2,14 @@ name: Обновление данных и GitHub Pages
 on:
   push:
     branches: [main]
-    paths-ignore: ['README.md', 'site/source-data.js', 'site/plan-history.json']
+    paths-ignore: ['README.md', 'site/source-data.js', 'site/plan-history.json', 'site/sync-status.json', 'site/archive/**']
   workflow_dispatch:
   schedule:
     # Main morning attempt plus recovery attempts; GitHub may delay cron events.
     - cron: '23 6,8,10,14 * * *'
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 concurrency:
@@ -27,6 +28,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Прочитать Google Таблицы
+        id: refresh
+        continue-on-error: true
         env:
           PLAN_SHEET_CSV_URL: ${{ vars.PLAN_SHEET_CSV_URL }}
         run: python scripts/refresh.py
@@ -34,11 +37,12 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           node tests/auto-update.cjs
+          node tests/periods.cjs
       - name: Сохранить историю успешных загрузок
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add site/source-data.js site/plan-history.json
+          git add site/source-data.js site/plan-history.json site/sync-status.json site/archive
           if ! git diff --cached --quiet; then
             git commit -m 'Обновить данные и историю план-факта [skip ci]'
             git push
@@ -52,3 +56,12 @@ jobs:
       - name: Опубликовать
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Сообщить о сбое или закрыть предупреждение
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WORKFLOW_STATUS: ${{ job.status }}
+        run: python scripts/report_health.py
+      - name: Отметить неудачную загрузку
+        if: steps.refresh.outcome == 'failure'
+        run: exit 1
